@@ -1,0 +1,1599 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#080b16" />
+    <title>NEBULA 音乐可视化器</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #080b16;
+        color: #f5f5ff;
+        font:
+          15px system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      .app {
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        max-width: 1100px;
+        margin: auto;
+      }
+      header {
+        height: 66px;
+        padding: 12px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #ffffff18;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .logo {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, #9a7cff, #4b8bff);
+        font-size: 22px;
+      }
+      .brand b {
+        letter-spacing: 3px;
+      }
+      .brand small {
+        display: block;
+        color: #858eaa;
+        font-size: 9px;
+        letter-spacing: 2px;
+        margin-top: 2px;
+      }
+      .status {
+        font-size: 11px;
+        color: #9ba4bd;
+      }
+      .status i {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #727b91;
+        margin-right: 7px;
+      }
+      .stage {
+        height: min(58vh, 580px);
+        min-height: 330px;
+        position: relative;
+        overflow: hidden;
+        background: radial-gradient(
+          ellipse at 50% 48%,
+          #242044 0%,
+          #101329 42%,
+          #090d1b 78%
+        );
+      }
+      canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .tag {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        background: #ffffff0c;
+        border: 1px solid #ffffff18;
+        padding: 9px 12px;
+        border-radius: 12px;
+        font-size: 11px;
+      }
+      .tag small {
+        display: block;
+        color: #929ab5;
+        letter-spacing: 2px;
+        font-size: 9px;
+        margin-bottom: 4px;
+      }
+      #fullscreen {
+        position: absolute;
+        right: 15px;
+        top: 15px;
+        border: 1px solid #ffffff25;
+        background: #ffffff0c;
+        color: white;
+        border-radius: 10px;
+        padding: 9px 12px;
+      }
+      .center-caption {
+        position: absolute;
+        bottom: 17px;
+        text-align: center;
+        width: 100%;
+        font-size: 10px;
+        letter-spacing: 4px;
+        color: #ffffff70;
+        pointer-events: none;
+      }
+      .controls {
+        padding: 16px;
+        display: grid;
+        gap: 13px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      button,
+      .upload {
+        border: 1px solid #ffffff20;
+        background: #ffffff0b;
+        color: #e8e8f5;
+        padding: 10px 13px;
+        border-radius: 11px;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button:active,
+      .upload:active {
+        transform: scale(0.97);
+      }
+      button.active {
+        background: #8b78ff25;
+        border-color: #a99bff;
+        color: #d3caff;
+      }
+      .modes {
+        display: flex;
+        gap: 7px;
+      }
+      .file {
+        display: none;
+      }
+      .panel {
+        background: #ffffff09;
+        border: 1px solid #ffffff15;
+        border-radius: 15px;
+        padding: 13px;
+      }
+      .track {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .musicicon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: #9380ff20;
+        display: grid;
+        place-items: center;
+        font-size: 21px;
+      }
+      .trackinfo {
+        flex: 1;
+        min-width: 0;
+      }
+      .trackname {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .sub {
+        font-size: 10px;
+        color: #929ab5;
+        margin-top: 4px;
+      }
+      .play {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: #a18cff;
+        color: #111225;
+        font-size: 18px;
+        border: 0;
+      }
+      .seekrow {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #9ba4bd;
+        font-size: 10px;
+        margin-top: 12px;
+      }
+      input[type="range"] {
+        accent-color: #a493ff;
+        width: 100%;
+        min-width: 0;
+      }
+      .settings {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .label {
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        color: #929ab5;
+        font-weight: 700;
+        margin-bottom: 10px;
+      }
+      .value {
+        float: right;
+        color: #c9bdff;
+        font-size: 11px;
+      }
+      .themes {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+      }
+      .swatch {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        padding: 0;
+        border: 2px solid transparent;
+      }
+      .swatch.selected {
+        outline: 2px solid white;
+        outline-offset: 3px;
+      }
+      footer {
+        text-align: center;
+        color: #68718c;
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        padding: 0 10px 14px;
+      }
+      #toast {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #24243a;
+        border: 1px solid #ffffff25;
+        border-radius: 30px;
+        padding: 10px 16px;
+        font-size: 12px;
+        opacity: 0;
+        transition: opacity 0.2s;
+        pointer-events: none;
+        max-width: 90vw;
+        text-align: center;
+      }
+
+      .library {
+        background: #ffffff09;
+        border: 1px solid #ffffff15;
+        border-radius: 15px;
+        padding: 13px;
+        min-width: 0;
+      }
+      .library-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .library-title {
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        color: #929ab5;
+        font-weight: 700;
+      }
+      .library-count {
+        font-size: 10px;
+        color: #a99bff;
+      }
+      .search {
+        width: 100%;
+        background: #080b16;
+        border: 1px solid #ffffff18;
+        color: #eee;
+        border-radius: 9px;
+        padding: 10px 11px;
+        font-size: 12px;
+        margin-bottom: 9px;
+        outline: none;
+      }
+      .playlist {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        max-height: 220px;
+        overflow: auto;
+      }
+      .song {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 9px;
+        border-radius: 10px;
+        background: #ffffff05;
+        border: 1px solid transparent;
+        min-width: 0;
+      }
+      .song.current {
+        background: #9380ff18;
+        border-color: #9380ff55;
+      }
+      .song-main {
+        flex: 1;
+        min-width: 0;
+        cursor: pointer;
+      }
+      .song-name {
+        font-size: 12px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .song-sub {
+        font-size: 10px;
+        color: #858eaa;
+        margin-top: 3px;
+      }
+      .song button {
+        padding: 6px 9px;
+        font-size: 11px;
+      }
+      .library-empty {
+        text-align: center;
+        color: #747d98;
+        font-size: 11px;
+        padding: 18px 6px;
+      }
+
+      .cover-art {
+        width: 58px;
+        height: 58px;
+        flex: 0 0 58px;
+        border-radius: 13px;
+        object-fit: cover;
+        background: #24203e;
+        border: 1px solid #ffffff20;
+      }
+      .mini-link {
+        font-size: 10px;
+        color: #b9aaff;
+        cursor: pointer;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .lyrics-panel {
+        text-align: center;
+        min-height: 105px;
+      }
+      .lyrics-now {
+        font-size: 19px;
+        font-weight: 650;
+        line-height: 1.5;
+        color: #eee8ff;
+        padding: 10px 4px 4px;
+        text-shadow: 0 0 20px #a18aff55;
+      }
+      .lyrics-next {
+        font-size: 11px;
+        color: #858eaa;
+        min-height: 18px;
+      }
+      .history-list {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        max-height: 160px;
+        overflow: auto;
+      }
+      .history-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 9px;
+        background: #ffffff06;
+        border-radius: 9px;
+        font-size: 11px;
+      }
+      .history-item span:first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .history-item span:last-child {
+        color: #8790aa;
+        white-space: nowrap;
+      }
+      .eq-presets {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      .eq-presets button {
+        padding: 7px 10px;
+        font-size: 10px;
+      }
+      .eq-sliders {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 10px;
+      }
+      .eq-band {
+        text-align: center;
+        font-size: 10px;
+        color: #a9b0c7;
+      }
+      .eq-band input {
+        width: 100%;
+        margin: 10px 0;
+        writing-mode: vertical-lr;
+        direction: rtl;
+        height: 85px;
+        accent-color: #a493ff;
+      }
+      .eq-band b {
+        display: block;
+        color: #e5dcff;
+        font-size: 10px;
+      }
+      @media (max-width: 520px) {
+        .eq-sliders {
+          gap: 5px;
+        }
+        .eq-band input {
+          height: 75px;
+        }
+      }
+
+      @media (max-width: 520px) {
+        .settings {
+          grid-template-columns: 1fr;
+        }
+        .stage {
+          height: 48vh;
+          min-height: 300px;
+        }
+        .controls {
+          padding: 12px;
+        }
+        .row {
+          gap: 8px;
+        }
+        .upload,
+        button {
+          padding: 10px 11px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app" id="app">
+      <header>
+        <div class="brand">
+          <div class="logo">✳</div>
+          <div><b>NEBULA</b><small>AUDIO VISUALIZER</small></div>
+        </div>
+        <div class="status">
+          <i id="led"></i><span id="status">等待音频输入</span>
+        </div>
+      </header>
+      <section class="stage" id="stage">
+        <canvas id="viz"></canvas>
+        <div class="tag">
+          <small>VISUAL MODE</small><b id="modeName">SPECTRUM BARS</b>
+        </div>
+        <button id="fullscreen">⛶ 全屏</button>
+        <div class="center-caption" id="caption">FEEL THE FREQUENCY</div>
+      </section>
+      <main class="controls">
+        <div class="row">
+          <div class="modes">
+            <button class="active" data-mode="bars">▥ 条形</button
+            ><button data-mode="ring">◎ 环形</button>
+          </div>
+          <div class="row">
+            <label class="upload" for="file">＋ 上传音频</label
+            ><input class="file" id="file" type="file" accept="audio/*" />
+          </div>
+        </div>
+        <section class="panel">
+          <div class="track">
+            <img
+              id="coverArt"
+              class="cover-art"
+              alt="专辑封面"
+              src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Crect width='80' height='80' rx='14' fill='%232b2450'/%3E%3Ctext x='40' y='51' font-size='34' text-anchor='middle' fill='%23bba8ff'%3E♫%3C/text%3E%3C/svg%3E"
+            />
+            <div class="trackinfo">
+              <div class="trackname" id="trackname">尚未选择音频</div>
+              <div class="sub" id="trackmeta">上传本地音频</div>
+              <div class="sub" id="coverActions">
+                <label for="coverFile" class="mini-link">更换封面</label
+                ><input
+                  class="file"
+                  id="coverFile"
+                  type="file"
+                  accept="image/*"
+                />
+              </div>
+            </div>
+            <button id="prev" aria-label="上一首">|◀</button
+            ><button class="play" id="play">▶</button
+            ><button id="next" aria-label="下一首">▶|</button
+            ><button id="playMode">列表循环</button>
+          </div>
+          <div class="seekrow">
+            <span id="elapsed">00:00</span
+            ><input
+              type="range"
+              id="seek"
+              min="0"
+              max="1000"
+              value="0"
+              disabled
+            /><span id="duration">00:00</span>
+          </div>
+          <audio id="audio" preload="metadata"></audio>
+        </section>
+        <section class="panel lyrics-panel">
+          <div class="library-head">
+            <div class="library-title">LYRICS / 歌词</div>
+            <label class="mini-link" for="lyricsFile">导入 .LRC 歌词</label
+            ><input
+              class="file"
+              id="lyricsFile"
+              type="file"
+              accept=".lrc,text/plain"
+            />
+          </div>
+          <div id="lyricsNow" class="lyrics-now">让音乐与文字一起流动</div>
+          <div id="lyricsNext" class="lyrics-next">
+            支持导入带时间轴的 LRC 歌词文件
+          </div>
+        </section>
+        <section class="library">
+          <div class="library-head">
+            <div class="library-title">MY MUSIC / 我的音乐库</div>
+            <div class="library-count" id="libraryCount">0 首歌曲</div>
+          </div>
+          <div class="row" style="margin-bottom: 9px">
+            <label class="upload" for="multiFiles">＋ 导入多首歌曲</label
+            ><input
+              class="file"
+              id="multiFiles"
+              type="file"
+              accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.opus"
+              multiple
+            />
+            <button id="folderPick" type="button">▤ 导入文件夹</button
+            ><input
+              class="file"
+              id="folderFiles"
+              type="file"
+              accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac,.opus"
+              webkitdirectory
+              multiple
+            />
+            <button id="clearLibrary" type="button">清空列表</button>
+          </div>
+          <input
+            class="search"
+            id="searchMusic"
+            type="search"
+            placeholder="⌕ 搜索歌曲名称…"
+          />
+          <div class="playlist" id="playlist">
+            <div class="library-empty">
+              还没有歌曲，点击「导入多首歌曲」添加音乐
+            </div>
+          </div>
+          <div class="sub" style="margin-top: 8px">
+            音乐保存在当前浏览器的本地存储中；清理浏览器数据可能会删除曲库。
+          </div>
+        </section>
+        <section class="panel history-panel">
+          <div class="library-head">
+            <div class="library-title">RECENTLY PLAYED / 最近播放</div>
+            <button id="clearHistory">清除记录</button>
+          </div>
+          <div id="historyList" class="history-list">
+            <div class="library-empty">暂无播放记录</div>
+          </div>
+        </section>
+        <div class="settings">
+          <section class="panel">
+            <div class="label">
+              SENSITIVITY / 灵敏度
+              <span class="value" id="sensvalue">1.5×</span>
+            </div>
+            <input
+              id="sensitivity"
+              type="range"
+              min=".5"
+              max="3"
+              step=".1"
+              value="1.5"
+            />
+            <div class="sub">柔和 <span style="float: right">强烈</span></div>
+          </section>
+          <section class="panel">
+            <div class="label">COLOR PALETTE / 配色主题</div>
+            <div class="themes">
+              <button
+                class="swatch selected"
+                data-theme="violet"
+                title="星云紫"
+                style="background: linear-gradient(135deg, #9a7cff, #4b8bff)"
+              ></button
+              ><button
+                class="swatch"
+                data-theme="pink"
+                title="赛博粉"
+                style="background: linear-gradient(135deg, #ff65bd, #ff82e8)"
+              ></button
+              ><button
+                class="swatch"
+                data-theme="fire"
+                title="熔岩橙"
+                style="background: linear-gradient(135deg, #ffb347, #ff4e50)"
+              ></button
+              ><button
+                class="swatch"
+                data-theme="green"
+                title="翡翠绿"
+                style="background: linear-gradient(135deg, #55efb2, #3da5e8)"
+              ></button>
+            </div>
+            <div class="sub" id="themeName">星云紫 · NEBULA</div>
+          </section>
+          <section class="panel eq-panel">
+            <div class="label">
+              EQUALIZER / 均衡器 EQ
+              <span class="value" id="eqPresetName">自定义</span>
+            </div>
+            <div class="eq-presets">
+              <button data-eq="flat" class="active">平直</button
+              ><button data-eq="bass">低音增强</button
+              ><button data-eq="vocal">人声</button
+              ><button data-eq="treble">高音</button
+              ><button data-eq="rock">摇滚</button>
+            </div>
+            <div class="eq-sliders" id="eqSliders"></div>
+          </section>
+        </div>
+      </main>
+      <footer>DESIGNED FOR IMMERSIVE SOUND</footer>
+    </div>
+    <div id="toast"></div>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const canvas = $("viz");
+        const ctx = canvas.getContext("2d");
+        const audio = $("audio");
+        let db = null;
+        let library = [];
+        let currentIndex = -1;
+        let playMode = "列表循环";
+        let currentObjectUrl = null;
+        const DB_NAME = "NebulaMusicLibrary";
+        const STORE = "tracks";
+        function openMusicDB() {
+          return new Promise((resolve, reject) => {
+            if (!("indexedDB" in window)) {
+              reject(new Error("浏览器不支持本地音乐库"));
+              return;
+            }
+            const req = indexedDB.open(DB_NAME, 2);
+            req.onupgradeneeded = () => {
+              if (!req.result.objectStoreNames.contains(STORE))
+                req.result.createObjectStore(STORE, {
+                  keyPath: "id",
+                  autoIncrement: true,
+                });
+              if (!req.result.objectStoreNames.contains("history"))
+                req.result.createObjectStore("history", {
+                  keyPath: "id",
+                  autoIncrement: true,
+                });
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        }
+        function dbRequest(mode, fn) {
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction(STORE, mode);
+            const req = fn(tx.objectStore(STORE));
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        }
+        function historyRequest(mode, fn) {
+          return new Promise((resolve, reject) => {
+            const tx = db.transaction("history", mode);
+            const req = fn(tx.objectStore("history"));
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => reject(req.error);
+          });
+        }
+        function fmtSize(n) {
+          return n < 1048576
+            ? `${(n / 1024).toFixed(0)} KB`
+            : `${(n / 1048576).toFixed(1)} MB`;
+        }
+        let coverObjectUrl = null;
+        let lyricsRows = [];
+        let _currentLyricsTrackId = null;
+        let historyRows = [];
+        const defaultCover = $("coverArt").src;
+        function showCover(blob) {
+          if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
+          coverObjectUrl = blob ? URL.createObjectURL(blob) : null;
+          $("coverArt").src = coverObjectUrl || defaultCover;
+        }
+        async function saveCurrentTrack(patch) {
+          if (currentIndex < 0 || !library[currentIndex]) return;
+          const track = library[currentIndex];
+          const record = await dbRequest("readonly", (st) => st.get(track.id));
+          if (!record) return;
+          Object.assign(record, patch);
+          await dbRequest("readwrite", (st) => st.put(record));
+          await loadLibrary();
+        }
+        async function addHistory(track) {
+          if (!db || !track) return;
+          await historyRequest("readwrite", (st) =>
+            st.add({
+              name: track.name,
+              trackId: track.id,
+              playedAt: Date.now(),
+            }),
+          );
+          historyRows = await historyRequest("readonly", (st) => st.getAll());
+          historyRows.sort((a, b) => b.playedAt - a.playedAt);
+          historyRows = historyRows.slice(0, 40);
+          renderHistory();
+        }
+        function renderHistory() {
+          const el = $("historyList");
+          el.innerHTML = "";
+          if (!historyRows.length) {
+            el.innerHTML = '<div class="library-empty">暂无播放记录</div>';
+            return;
+          }
+          historyRows.slice(0, 12).forEach((h) => {
+            const row = document.createElement("div");
+            row.className = "history-item";
+            const n = document.createElement("span");
+            n.textContent = h.name;
+            const d = document.createElement("span");
+            d.textContent = new Date(h.playedAt).toLocaleString();
+            row.append(n, d);
+            el.append(row);
+          });
+        }
+        async function loadHistory() {
+          try {
+            historyRows = await historyRequest("readonly", (st) => st.getAll());
+            historyRows.sort((a, b) => b.playedAt - a.playedAt);
+            renderHistory();
+          } catch (e) {}
+        }
+        function parseLrc(text) {
+          return text
+            .split(/\r?\n/)
+            .map((line) => {
+              const m = line.match(
+                /^\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\](.*)$/,
+              );
+              if (!m) return null;
+              return {
+                time:
+                  Number(m[1]) * 60 + Number(m[2]) + Number(`0.${m[3] || "0"}`),
+                text: m[4].trim(),
+              };
+            })
+            .filter((x) => x?.text)
+            .sort((a, b) => a.time - b.time);
+        }
+        function updateLyrics() {
+          if (!lyricsRows.length) {
+            $("lyricsNow").textContent = "让音乐与文字一起流动";
+            $("lyricsNext").textContent = "支持导入带时间轴的 LRC 歌词文件";
+            return;
+          }
+          let i = -1;
+          for (let n = 0; n < lyricsRows.length; n++) {
+            if (lyricsRows[n].time <= audio.currentTime) i = n;
+            else break;
+          }
+          $("lyricsNow").textContent = i >= 0 ? lyricsRows[i].text : "♪";
+          $("lyricsNext").textContent =
+            i + 1 < lyricsRows.length ? lyricsRows[i + 1].text : "";
+        }
+        $("coverFile").onchange = async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          try {
+            await saveCurrentTrack({ cover: f });
+            showCover(f);
+            updateMediaSession();
+            toast("专辑封面已保存");
+          } catch (err) {
+            toast("封面保存失败");
+          }
+          e.target.value = "";
+        };
+        $("lyricsFile").onchange = async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          try {
+            const text = await f.text();
+            lyricsRows = parseLrc(text);
+            if (!lyricsRows.length) throw Error("未找到有效 LRC 时间轴");
+            await saveCurrentTrack({ lyrics: text });
+            _currentLyricsTrackId = library[currentIndex]?.id;
+            updateLyrics();
+            toast("歌词导入成功");
+          } catch (err) {
+            toast(err.message || "歌词导入失败");
+          }
+          e.target.value = "";
+        };
+        $("clearHistory").onclick = async () => {
+          await historyRequest("readwrite", (st) => st.clear());
+          historyRows = [];
+          renderHistory();
+          toast("播放记录已清除");
+        };
+
+        function renderLibrary() {
+          const q = $("searchMusic").value.trim().toLowerCase();
+          const list = $("playlist");
+          $("libraryCount").textContent = `${library.length} 首歌曲`;
+          const matches = library
+            .map((s, i) => ({ ...s, index: i }))
+            .filter((s) => s.name.toLowerCase().includes(q));
+          list.innerHTML = "";
+          if (!matches.length) {
+            list.innerHTML =
+              '<div class="library-empty">' +
+              (library.length
+                ? "没有找到匹配的歌曲"
+                : "还没有歌曲，点击「导入多首歌曲」添加音乐") +
+              "</div>";
+            return;
+          }
+          matches.forEach((s) => {
+            const row = document.createElement("div");
+            row.className = `song${s.index === currentIndex ? " current" : ""}`;
+            const main = document.createElement("div");
+            main.className = "song-main";
+            const name = document.createElement("div");
+            name.className = "song-name";
+            name.textContent = (s.index === currentIndex ? "♫ " : "") + s.name;
+            const sub = document.createElement("div");
+            sub.className = "song-sub";
+            sub.textContent = fmtSize(s.size || 0);
+            main.append(name, sub);
+            main.onclick = () => playIndex(s.index);
+            const del = document.createElement("button");
+            del.textContent = "移除";
+            del.onclick = async () => {
+              if (s.index === currentIndex) {
+                audio.pause();
+                audio.removeAttribute("src");
+                audio.load();
+                currentIndex = -1;
+                $("trackname").textContent = "尚未选择音频";
+                $("play").textContent = "▶";
+              }
+              await dbRequest("readwrite", (st) => st.delete(s.id));
+              await loadLibrary();
+              toast("已从音乐库移除");
+            };
+            row.append(main, del);
+            list.append(row);
+          });
+        }
+        async function loadLibrary() {
+          try {
+            library = await dbRequest("readonly", (st) => st.getAll());
+            renderLibrary();
+          } catch (e) {
+            toast("读取音乐库失败");
+          }
+        }
+        async function importFiles(files) {
+          const incoming = Array.from(files || []).filter(
+            (f) =>
+              f.type.startsWith("audio/") ||
+              /\.(mp3|m4a|aac|wav|ogg|flac|opus|aiff?)$/i.test(f.name),
+          );
+          if (!incoming.length) {
+            toast("没有找到可导入的音频文件");
+            return;
+          }
+          const existing = new Set(library.map((x) => `${x.name}|${x.size}`));
+          let added = 0;
+          for (const f of incoming) {
+            if (existing.has(`${f.name}|${f.size}`)) continue;
+            await dbRequest("readwrite", (st) =>
+              st.add({
+                name: f.name,
+                size: f.size,
+                type: f.type || "audio/mpeg",
+                blob: f,
+                addedAt: Date.now(),
+              }),
+            );
+            existing.add(`${f.name}|${f.size}`);
+            added++;
+          }
+          await loadLibrary();
+          toast(`导入完成：新增 ${added} 首歌曲`);
+        }
+        async function playIndex(index) {
+          if (index < 0 || index >= library.length) return;
+          try {
+            const track = library[index];
+            const record = await dbRequest("readonly", (st) =>
+              st.get(track.id),
+            );
+            if (!record) throw Error("找不到这首歌曲");
+            audio.pause();
+            if (currentObjectUrl) URL.revokeObjectURL(currentObjectUrl);
+            currentObjectUrl = URL.createObjectURL(record.blob);
+            audio.src = currentObjectUrl;
+            audio.dataset.trackTitle = track.name;
+            audio.load();
+            currentIndex = index;
+            $("trackname").textContent = track.name;
+            $("trackmeta").textContent = "NEBULA MUSIC LIBRARY · 本地音乐";
+            showCover(record.cover || null);
+            lyricsRows = record.lyrics ? parseLrc(record.lyrics) : [];
+            _currentLyricsTrackId = track.id;
+            updateLyrics();
+            $("seek").disabled = false;
+            $("seek").value = 0;
+            await setup();
+            connectFile();
+            await audio.play();
+            $("play").textContent = "Ⅱ";
+            status("正在播放", true);
+            updateMediaSession();
+            renderLibrary();
+            addHistory(track);
+          } catch (e) {
+            toast(`播放失败：${e.message || "请重试"}`);
+          }
+        }
+        function nextTrack() {
+          if (!library.length) {
+            toast("音乐库还是空的");
+            return;
+          }
+          if (playMode === "单曲循环" && currentIndex >= 0) {
+            playIndex(currentIndex);
+            return;
+          }
+          const n = currentIndex + 1;
+          if (n >= library.length) {
+            if (playMode === "列表循环") {
+              playIndex(0);
+            } else {
+              audio.pause();
+              audio.currentTime = audio.duration || audio.currentTime;
+              $("play").textContent = "▶";
+              status("播放完成", false);
+            }
+            return;
+          }
+          playIndex(n);
+        }
+        function previousTrack() {
+          if (!library.length) return;
+          if (audio.currentTime > 3) {
+            audio.currentTime = 0;
+            return;
+          }
+          playIndex((currentIndex - 1 + library.length) % library.length);
+        }
+        $("multiFiles").onchange = async (e) => {
+          await importFiles(e.target.files);
+          e.target.value = "";
+        };
+        $("folderPick").onclick = () => $("folderFiles").click();
+        $("folderFiles").onchange = async (e) => {
+          await importFiles(e.target.files);
+          e.target.value = "";
+        };
+        $("searchMusic").oninput = renderLibrary;
+        $("clearLibrary").onclick = async () => {
+          if (!library.length) return;
+          if (!confirm("确定清空音乐库吗？")) return;
+          audio.pause();
+          audio.removeAttribute("src");
+          audio.load();
+          currentIndex = -1;
+          $("play").textContent = "▶";
+          await dbRequest("readwrite", (st) => st.clear());
+          await loadLibrary();
+          $("trackname").textContent = "尚未选择音频";
+          $("trackmeta").textContent = "上传本地音频";
+          toast("音乐库已清空");
+        };
+        $("prev").onclick = previousTrack;
+        $("next").onclick = nextTrack;
+        function updatePlayMode() {
+          $("playMode").textContent = playMode;
+          $("playMode").setAttribute(
+            "aria-label",
+            `当前播放模式：${playMode}，点击切换`,
+          );
+        }
+        $("playMode").onclick = () => {
+          const modes = ["列表循环", "单曲循环", "顺序播放"];
+          playMode = modes[(modes.indexOf(playMode) + 1) % modes.length];
+          updatePlayMode();
+          toast(`已切换：${playMode}`);
+        };
+        updatePlayMode();
+        audio.addEventListener("ended", () => {
+          if (playMode === "单曲循环") {
+            audio.currentTime = 0;
+            audio.play().catch(() => {});
+          } else if (library.length && currentIndex >= 0) {
+            if (playMode === "列表循环")
+              playIndex((currentIndex + 1) % library.length);
+            else if (currentIndex < library.length - 1)
+              playIndex(currentIndex + 1);
+            else {
+              $("play").textContent = "▶";
+              status("播放完成", false);
+            }
+          }
+        });
+
+        window.nativePlaybackControl = (action) => {
+          if (action === "play") {
+            if (
+              !audio.src &&
+              typeof currentIndex !== "undefined" &&
+              currentIndex >= 0
+            ) {
+              playIndex(currentIndex);
+              return;
+            }
+            setup()
+              .then(() => {
+                connectFile();
+                return audio.play();
+              })
+              .then(() => {
+                $("play").textContent = "Ⅱ";
+                status("正在播放", true);
+              })
+              .catch(() => {});
+          } else if (action === "pause") {
+            audio.pause();
+            $("play").textContent = "▶";
+            status("已暂停", false);
+          } else if (action === "next" && typeof nextTrack === "function") {
+            nextTrack();
+          } else if (
+            action === "previous" &&
+            typeof previousTrack === "function"
+          ) {
+            previousTrack();
+          }
+        };
+
+        (async () => {
+          try {
+            db = await openMusicDB();
+            await loadLibrary();
+            await loadHistory();
+          } catch (e) {
+            toast("本地曲库不可用，请使用新版 Chrome 或 Edge");
+          }
+        })();
+
+        // Background playback support: Media Session metadata and lock-screen controls.
+        function updateMediaSession() {
+          if (!("mediaSession" in navigator)) return;
+          try {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: audio.dataset.trackTitle || "NEBULA 音乐播放",
+              artist: "NEBULA Audio Visualizer",
+              album: "本地音乐",
+              artwork: coverObjectUrl
+                ? [
+                    {
+                      src: coverObjectUrl,
+                      sizes: "512x512",
+                      type: "image/jpeg",
+                    },
+                  ]
+                : [],
+            });
+            navigator.mediaSession.playbackState = audio.paused
+              ? "paused"
+              : "playing";
+          } catch (e) {}
+        }
+        if ("mediaSession" in navigator) {
+          try {
+            navigator.mediaSession.setActionHandler("play", async () => {
+              try {
+                await setup();
+                connectFile();
+                await audio.play();
+                $("play").textContent = "Ⅱ";
+                status("后台播放中", true);
+                updateMediaSession();
+              } catch (e) {}
+            });
+            navigator.mediaSession.setActionHandler("pause", () => {
+              audio.pause();
+              $("play").textContent = "▶";
+              status("已暂停", false);
+              updateMediaSession();
+            });
+            navigator.mediaSession.setActionHandler("seekbackward", (d) => {
+              audio.currentTime = Math.max(
+                0,
+                audio.currentTime - (d.seekOffset || 10),
+              );
+            });
+            navigator.mediaSession.setActionHandler("seekforward", (d) => {
+              audio.currentTime = Math.min(
+                audio.duration || Number.POSITIVE_INFINITY,
+                audio.currentTime + (d.seekOffset || 10),
+              );
+            });
+            navigator.mediaSession.setActionHandler("nexttrack", () =>
+              nextTrack(),
+            );
+            navigator.mediaSession.setActionHandler("previoustrack", () =>
+              previousTrack(),
+            );
+            navigator.mediaSession.setActionHandler("seekto", (d) => {
+              if (Number.isFinite(d.seekTime)) audio.currentTime = d.seekTime;
+            });
+          } catch (e) {}
+        }
+        audio.addEventListener("play", () => {
+          updateMediaSession();
+          if (window.AndroidMusic)
+            window.AndroidMusic.onPlaybackChanged(
+              true,
+              audio.dataset.trackTitle || "NEBULA MUSIC",
+            );
+        });
+        audio.addEventListener("pause", () => {
+          updateMediaSession();
+          if (window.AndroidMusic)
+            window.AndroidMusic.onPlaybackChanged(
+              false,
+              audio.dataset.trackTitle || "NEBULA MUSIC",
+            );
+        });
+        audio.addEventListener("loadedmetadata", () => {
+          if (
+            "mediaSession" in navigator &&
+            navigator.mediaSession.setPositionState &&
+            Number.isFinite(audio.duration)
+          ) {
+            try {
+              navigator.mediaSession.setPositionState({
+                duration: audio.duration,
+                playbackRate: audio.playbackRate,
+                position: audio.currentTime,
+              });
+            } catch (e) {}
+          }
+        });
+        audio.addEventListener("timeupdate", () => {
+          if (
+            "mediaSession" in navigator &&
+            navigator.mediaSession.setPositionState &&
+            Number.isFinite(audio.duration)
+          ) {
+            try {
+              navigator.mediaSession.setPositionState({
+                duration: audio.duration,
+                playbackRate: audio.playbackRate,
+                position: audio.currentTime,
+              });
+            } catch (e) {}
+          }
+        });
+        // Do not pause audio when the page becomes hidden. Browsers may throttle visuals,
+        // but the media element is allowed to continue playing in the background.
+        document.addEventListener("visibilitychange", () => {
+          if (!document.hidden && !audio.paused) {
+            status("正在播放", true);
+            resize();
+          }
+        });
+
+        let ac = null;
+        let analyser = null;
+        let source = null;
+        let micStream = null;
+        let micSource = null;
+        let data = null;
+        let mode = "bars";
+        let theme = "violet";
+        let sensitivity = 1.5;
+        let _last = 0;
+        let eqFilters = [];
+        let eqCurrent = [0, 0, 0, 0, 0];
+        const palettes = {
+          violet: {
+            a: "#a18aff",
+            b: "#548dff",
+            c: "#e2c9ff",
+            name: "星云紫 · NEBULA",
+          },
+          pink: {
+            a: "#ff65bd",
+            b: "#a66bff",
+            c: "#ffd3f2",
+            name: "赛博粉 · CYBER PINK",
+          },
+          fire: {
+            a: "#ffb347",
+            b: "#ff4e50",
+            c: "#fff0a0",
+            name: "熔岩橙 · SOLAR FLARE",
+          },
+          green: {
+            a: "#55efb2",
+            b: "#3da5e8",
+            c: "#c1ffdf",
+            name: "翡翠绿 · EMERALD",
+          },
+        };
+        let W = 0;
+        let H = 0;
+        let dpr = 1;
+        let raf = 0;
+        function resize() {
+          const r = canvas.getBoundingClientRect();
+          dpr = Math.min(devicePixelRatio || 1, 2);
+          W = r.width;
+          H = r.height;
+          canvas.width = W * dpr;
+          canvas.height = H * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        new ResizeObserver(resize).observe($("stage"));
+        window.addEventListener("resize", resize);
+        resize();
+        function toast(s) {
+          $("toast").textContent = s;
+          $("toast").style.opacity = 1;
+          clearTimeout(toast.t);
+          toast.t = setTimeout(() => ($("toast").style.opacity = 0), 2400);
+        }
+        function status(s, ok) {
+          $("status").textContent = s;
+          $("led").style.background = ok ? "#55e6b0" : "#727b91";
+        }
+        function time(t) {
+          return Number.isFinite(t)
+            ? String(Math.floor(t / 60)).padStart(2, "0") +
+                ":" +
+                String(Math.floor(t % 60)).padStart(2, "0")
+            : "00:00";
+        }
+        const eqBands = [60, 230, 910, 3600, 14000];
+        const eqNames = ["60 Hz", "230 Hz", "910 Hz", "3.6 kHz", "14 kHz"];
+        const eqPresets = {
+          flat: [0, 0, 0, 0, 0],
+          bass: [6, 4, 0, -1, -2],
+          vocal: [-2, 1, 4, 3, 0],
+          treble: [-2, -1, 0, 4, 6],
+          rock: [4, 2, -1, 2, 4],
+        };
+        function buildEq() {
+          eqFilters = eqBands.map((freq, i) => {
+            const f = ac.createBiquadFilter();
+            f.type = i === 0 ? "lowshelf" : i === 4 ? "highshelf" : "peaking";
+            f.frequency.value = freq;
+            f.Q.value = 1;
+            f.gain.value = eqCurrent[i];
+            return f;
+          });
+          eqFilters.forEach((f, i) => {
+            if (i < eqFilters.length - 1) f.connect(eqFilters[i + 1]);
+          });
+          eqFilters[eqFilters.length - 1].connect(analyser);
+        }
+        function applyEq(values) {
+          eqCurrent = values.slice();
+          values.forEach((v, i) => {
+            if (eqFilters[i])
+              eqFilters[i].gain.setTargetAtTime(v, ac.currentTime, 0.025);
+            const slider = $(`eq_${i}`);
+            if (slider) {
+              slider.value = v;
+              slider.dispatchEvent(new Event("input"));
+            }
+          });
+          $("eqPresetName").textContent = "自定义";
+        }
+        async function setup() {
+          if (!ac) {
+            ac = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = ac.createAnalyser();
+            analyser.fftSize = 2048;
+            analyser.smoothingTimeConstant = 0.82;
+            data = new Uint8Array(analyser.frequencyBinCount);
+            buildEq();
+            analyser.connect(ac.destination);
+          }
+          if (ac.state === "suspended") await ac.resume();
+        }
+        function connectFile() {
+          if (!source) {
+            source = ac.createMediaElementSource(audio);
+            source.connect(eqFilters[0]);
+          }
+        }
+        function stopMic() {
+          if (micStream) {
+            micStream.getTracks().forEach((t) => t.stop());
+            micStream = null;
+          }
+          if (micSource) {
+            micSource.disconnect();
+            micSource = null;
+          }
+        }
+
+        (function initEq() {
+          const host = $("eqSliders");
+          eqBands.forEach((freq, i) => {
+            const wrap = document.createElement("label");
+            wrap.className = "eq-band";
+            const input = document.createElement("input");
+            input.type = "range";
+            input.id = `eq_${i}`;
+            input.min = -12;
+            input.max = 12;
+            input.step = 1;
+            input.value = 0;
+            input.oninput = () => {
+              eqCurrent[i] = +input.value;
+              if (eqFilters[i])
+                eqFilters[i].gain.setTargetAtTime(
+                  +input.value,
+                  ac.currentTime,
+                  0.025,
+                );
+              $("eqPresetName").textContent = "自定义";
+            };
+            const value = document.createElement("b");
+            value.textContent = "0 dB";
+            input.addEventListener(
+              "input",
+              () => (value.textContent = `${input.value} dB`),
+            );
+            const caption = document.createElement("span");
+            caption.textContent = eqNames[i];
+            wrap.append(input, value, caption);
+            host.append(wrap);
+          });
+          document.querySelectorAll("[data-eq]").forEach(
+            (btn) =>
+              (btn.onclick = () => {
+                const vals = eqPresets[btn.dataset.eq];
+                if (ac) applyEq(vals);
+                else {
+                  eqCurrent = vals.slice();
+                  vals.forEach((v, i) => {
+                    $(`eq_${i}`).value = v;
+                    $(`eq_${i}`).dispatchEvent(new Event("input"));
+                  });
+                  $("eqPresetName").textContent = btn.textContent;
+                }
+                document
+                  .querySelectorAll("[data-eq]")
+                  .forEach((x) => x.classList.toggle("active", x === btn));
+              }),
+          );
+        })();
+
+        $("file").onchange = async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          try {
+            await importFiles([f]);
+            const found = library.findIndex(
+              (x) => x.name === f.name && x.size === f.size,
+            );
+            if (found >= 0) await playIndex(found);
+          } catch (err) {
+            toast(`导入失败：${err.message || "请重试"}`);
+          }
+          e.target.value = "";
+        };
+        $("play").onclick = async () => {
+          if (!audio.src) {
+            toast("请先上传音频文件");
+            return;
+          }
+          try {
+            await setup();
+            connectFile();
+            if (audio.paused) {
+              await audio.play();
+              $("play").textContent = "Ⅱ";
+              status("正在播放", true);
+            } else {
+              audio.pause();
+              $("play").textContent = "▶";
+              status("已暂停", false);
+            }
+          } catch (e) {
+            toast("无法播放此音频文件");
+          }
+        };
+        audio.onended = () => {
+          $("play").textContent = "▶";
+          status("播放完成", false);
+        };
+        audio.ontimeupdate = () => {
+          updateLyrics();
+          if (!drag && Number.isFinite(audio.duration))
+            $("seek").value = audio.duration
+              ? (audio.currentTime / audio.duration) * 1000
+              : 0;
+          $("elapsed").textContent = time(audio.currentTime);
+          $("duration").textContent = time(audio.duration);
+        };
+        let drag = false;
+        $("seek").onpointerdown = () => (drag = true);
+        $("seek").onpointerup = () => (drag = false);
+        $("seek").oninput = (e) => {
+          if (Number.isFinite(audio.duration))
+            audio.currentTime = (audio.duration * e.target.value) / 1000;
+        };
+        $("sensitivity").oninput = (e) => {
+          sensitivity = +e.target.value;
+          $("sensvalue").textContent = `${sensitivity.toFixed(1)}×`;
+        };
+        document.querySelectorAll("[data-mode]").forEach(
+          (b) =>
+            (b.onclick = () => {
+              mode = b.dataset.mode;
+              document
+                .querySelectorAll("[data-mode]")
+                .forEach((x) => x.classList.toggle("active", x === b));
+              $("modeName").textContent =
+                mode === "bars" ? "SPECTRUM BARS" : "CIRCULAR ORBIT";
+            }),
+        );
+        document.querySelectorAll("[data-theme]").forEach(
+          (b) =>
+            (b.onclick = () => {
+              theme = b.dataset.theme;
+              document
+                .querySelectorAll("[data-theme]")
+                .forEach((x) => x.classList.toggle("selected", x === b));
+              $("themeName").textContent = palettes[theme].name;
+            }),
+        );
+        $("fullscreen").onclick = async () => {
+          try {
+            if (!document.fullscreenElement) await $("app").requestFullscreen();
+            else await document.exitFullscreen();
+          } catch (e) {
+            toast("当前浏览器不支持全屏");
+          }
+        };
+        document.addEventListener("fullscreenchange", () => {
+          $("fullscreen").textContent = document.fullscreenElement
+            ? "⛶ 退出全屏"
+            : "⛶ 全屏";
+          resize();
+        });
+        function render(t) {
+          raf = requestAnimationFrame(render);
+          if (document.hidden || !W || !H) return;
+          ctx.clearRect(0, 0, W, H);
+          if (analyser) analyser.getByteFrequencyData(data);
+          const p = palettes[theme];
+          const values = data || new Uint8Array(1024);
+          if (!data) {
+            for (let i = 0; i < values.length; i++)
+              values[i] = Math.max(0, Math.sin(t * 0.001 + i * 0.16) * 2);
+          }
+          if (mode === "bars") {
+            const n = Math.min(96, Math.floor(W / 5));
+            const gap = Math.max(2, (W / n) * 0.18);
+            const bw = (W - gap * (n - 1)) / n;
+            const base = H * 0.69;
+            for (let i = 0; i < n; i++) {
+              const v =
+                values[Math.floor((i / n) * values.length * 0.72)] / 255;
+              const h = Math.max(2, v * H * 0.47 * sensitivity);
+              const x = i * (bw + gap);
+              const g = ctx.createLinearGradient(0, base - h, 0, base);
+              g.addColorStop(0, p.c);
+              g.addColorStop(0.5, p.a);
+              g.addColorStop(1, p.b);
+              ctx.fillStyle = g;
+              ctx.shadowBlur = 9 + v * 17;
+              ctx.shadowColor = p.a;
+              ctx.beginPath();
+              ctx.roundRect(x, base - h, bw, h, Math.min(bw / 2, 4));
+              ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+          } else {
+            const cx = W / 2;
+            const cy = H * 0.48;
+            const r = Math.min(W * 0.19, H * 0.25);
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.strokeStyle = p.a;
+            ctx.globalAlpha = 0.5;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+            for (let i = 0; i < 128; i++) {
+              const a = (i / 128) * Math.PI * 2 - Math.PI / 2;
+              const v =
+                values[Math.floor((i / 128) * values.length * 0.75)] / 255;
+              const len = 5 + v * H * 0.2 * sensitivity;
+              const x1 = cx + Math.cos(a) * r;
+              const y1 = cy + Math.sin(a) * r;
+              const x2 = cx + Math.cos(a) * (r + len);
+              const y2 = cy + Math.sin(a) * (r + len);
+              ctx.strokeStyle = p.a;
+              ctx.lineWidth = 2;
+              ctx.shadowColor = p.a;
+              ctx.shadowBlur = 5 + v * 13;
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+            }
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = p.c;
+            ctx.font = "600 10px system-ui";
+            ctx.textAlign = "center";
+            ctx.fillText("NEBULA", cx, cy + 5);
+          }
+        }
+        raf = requestAnimationFrame(render);
+        window.addEventListener("pagehide", () => {
+          cancelAnimationFrame(raf);
+          if (!window.AndroidMusic) stopMic();
+        });
+      })();
+    </script>
+  </body>
+</html>
